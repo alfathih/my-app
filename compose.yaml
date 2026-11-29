@@ -1,0 +1,30 @@
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    ports: ["80:80"]
+    networks: [frontend]
+    depends_on: [api]
+  api:
+    build: ./my-app
+    entrypoint: ["sleep", "infinity"]
+    environment:
+      DB_HOST: db
+    networks: [frontend, backend]
+    deploy:
+      mode: replicated
+      replicas: 3
+    depends_on:
+      db: {condition: service_healthy}
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+networks:
+  frontend: {}
+  backend: {internal: true}
+volumes:
+  pgdata: {}
